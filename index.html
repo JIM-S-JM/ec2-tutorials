@@ -108,6 +108,7 @@ ul.pit{list-style:none;padding:0;margin:0}
 ul.pit li{background:var(--partb);border-radius:14px;padding:10px 14px;margin:8px 0}
 .exb{background:var(--pri2);border-radius:16px;padding:14px 18px}
 .plot{background:var(--soft);border-radius:20px;padding:16px}
+.thint{margin:4px 2px 0;color:var(--mute);font-size:13px}
 /* schematic */
 .schTip{margin:0 0 10px;color:var(--mute);font-size:15px}
 .schHelp{margin:10px 2px 0;color:var(--mute);font-size:14px}
@@ -1026,8 +1027,8 @@ const UI = {
 let S = {lang: 'zh', theme: 'light', mode: 'learn', kp: 'course', pid: PROB[0].id, kpF: [], stF: 'all', wk: 0, dirOpen: true, closed: [], prog: {}, drafts: {}, moreTags: window.innerWidth > 900};
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(S, s); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-Object.assign(UI.zh, {circ: '电路图：逐个节点看', circHelp: '点图上的蓝色节点（或用下方按钮逐个看），下面会写出这个节点的电压/电流怎么算。数值跟着页面下方交互图的滑块实时变化。', howNode: '怎么算', now: '当前数值', prevN: '← 上一个节点', nextN: '下一个节点 →', here: '当前'});
-Object.assign(UI.en, {circ: 'Circuit: node by node', circHelp: 'Tap a blue node on the drawing (or step with the buttons) to see how its voltage or current is found. Numbers follow the sliders of the interactive plot further down.', howNode: 'How to find it', now: 'Current values', prevN: '← Previous node', nextN: 'Next node →', here: 'Here'});
+Object.assign(UI.zh, {nextTopic: '下一单元：', tagHint: '点一个标签只看这一类；按住 Shift（或 ⌘ / Ctrl）再点可以多选。', circ: '电路图：逐个节点看', circHelp: '点图上的蓝色节点（或用下方按钮逐个看），下面会写出这个节点的电压/电流怎么算。数值跟着页面下方交互图的滑块实时变化。', howNode: '怎么算', now: '当前数值', prevN: '← 上一个节点', nextN: '下一个节点 →', here: '当前'});
+Object.assign(UI.en, {nextTopic: 'Next topic: ', tagHint: 'Tap a tag to show only that topic; hold Shift (or ⌘ / Ctrl) to select several.', circ: 'Circuit: node by node', circHelp: 'Tap a blue node on the drawing (or step with the buttons) to see how its voltage or current is found. Numbers follow the sliders of the interactive plot further down.', howNode: 'How to find it', now: 'Current values', prevN: '← Previous node', nextN: 'Next node →', here: 'Here'});
 const t = k => UI[S.lang][k];
 const L = p => Array.isArray(p) ? p[S.lang === 'zh' ? 0 : 1] : p;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1334,6 +1335,12 @@ function drawPlot(cv, res) {
 }
 
 /* ---------- practice ---------- */
+function nextTopic() {
+  if (S.kpF.length !== 1) return null;
+  const i = D.kps.findIndex(k => k.id === S.kpF[0]);
+  for (const k of D.kps.slice(i + 1)) if (PROB.some(p => p.kp === k.id && (!S.wk || p.w === S.wk) && (S.stF === 'all' || (S.stF === 'nm' && !pinfo(p).mastered) || (S.stF === 'rev' && pinfo(p).review)))) return k;
+  return null;
+}
 function filtered() {
   return PROB.filter(p => (!S.kpF.length || S.kpF.includes(p.kp)) && (!S.wk || p.w === S.wk) && (S.stF === 'all' || (S.stF === 'nm' && !pinfo(p).mastered) || (S.stF === 'rev' && pinfo(p).review)));
 }
@@ -1346,7 +1353,7 @@ function renderPractice() {
   let f = `<section class="card filt ${S.moreTags || S.kpF.length ? 'fopen' : ''}">`;
   f += `<div class="fl"><div class="seg" id="stSeg"><button data-st="all" class="${S.stF === 'all' ? 'on' : ''}">${t('all')}</button><button data-st="nm" class="${S.stF === 'nm' ? 'on' : ''}">${t('notM')}</button><button data-st="rev" class="${S.stF === 'rev' ? 'on' : ''}">${t('review')}</button></div>`;
   f += `<span class="sp" style="flex:1"></span>` + (S.wk ? `<button class="chip on" data-wk="0">${t('week')(S.wk)} ✕</button>` : '') + (S.kpF.length ? `<button class="chip" data-clr="1">${t('clear')}</button>` : '') + `<button class="chip" data-more="1">${S.moreTags || S.kpF.length ? t('less') : t('filters') + ' ▾'}</button></div>`;
-  f += `<div class="fl fx">` + D.mods.map(m => `<div class="fgrp"><em>${esc(L(m.t))}</em>` + D.kps.filter(k => k.mod === m.id).map(k => `<button class="chip ${S.kpF.includes(k.id) ? 'on' : ''}" data-kf="${k.id}">${esc(L(k.t)).replace(/ *[:：].*/, '')}<span class="c">${counts[k.id]}</span></button>`).join('') + `</div>`).join('') + `</div></section>`;
+  f += `<div class="fl fx">` + D.mods.map(m => `<div class="fgrp"><em>${esc(L(m.t))}</em>` + D.kps.filter(k => k.mod === m.id).map(k => `<button class="chip ${S.kpF.includes(k.id) ? 'on' : ''}" data-kf="${k.id}">${esc(L(k.t)).replace(/ *[:：].*/, '')}<span class="c">${counts[k.id]}</span></button>`).join('') + `</div>`).join('') + `<p class="thint">${t('tagHint')}</p></div></section>`;
   const allInfo = PROB.map(pinfo);
   const stat = t('stat')(allInfo.filter(x => x.mastered).length, allInfo.filter(x => x.review).length, PROB.length);
   if (!list.length) { app.innerHTML = f + `<div class="card empty" style="margin-top:16px">${t('none')}</div>`; bindPractice(); return; }
@@ -1360,7 +1367,12 @@ function bindPractice() {
   app.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.closest('#pcard')) return;
     if (b.dataset.st) { S.stF = b.dataset.st; render(); }
-    else if (b.dataset.kf) { const k = b.dataset.kf; S.kpF = S.kpF.includes(k) ? S.kpF.filter(x => x !== k) : S.kpF.concat(k); const l = filtered(); if (l.length && !l.some(x => x.id === S.pid)) S.pid = l[0].id; render(); }
+    else if (b.dataset.kf) {
+      const k = b.dataset.kf, multi = e.shiftKey || e.metaKey || e.ctrlKey;
+      if (multi) S.kpF = S.kpF.includes(k) ? S.kpF.filter(x => x !== k) : S.kpF.concat(k);
+      else S.kpF = (S.kpF.length === 1 && S.kpF[0] === k) ? [] : [k];
+      const l = filtered(); if (l.length && (!multi || !l.some(x => x.id === S.pid))) S.pid = l[0].id; render();
+    }
     else if (b.dataset.clr) { S.kpF = []; render(); }
     else if (b.dataset.more) { S.moreTags = !(S.moreTags || S.kpF.length); if (!S.moreTags) S.kpF = []; render(); }
     else if (b.dataset.wk !== undefined) { S.wk = +b.dataset.wk; render(); }
@@ -1375,7 +1387,7 @@ function renderProblem(p, ci, list) {
   h += `<div class="qt">${esc(p.q)}</div>`;
   if (p.figs.length) h += `<div class="figs">` + p.figs.map(f => FIG[f] ? `<img src="${FIG[f]}" alt="${esc(p.id)} figure" loading="lazy">` : '').join('') + `</div>`;
   p.parts.forEach((pt, i) => { h += `<div class="pt" id="pt${i}">${partHTML(p, pt, i)}</div>`; });
-  h += `<div class="nav"><button class="btn o" data-nav="-1" ${ci <= 0 ? 'disabled style="opacity:.4"' : ''}>← ${t('prev')}</button><button class="btn" data-nav="1" ${ci >= list.length - 1 ? 'disabled style="opacity:.4"' : ''}>${t('next')} →</button></div>`;
+  h += `<div class="nav"><button class="btn o" data-nav="-1" ${ci <= 0 ? 'disabled style="opacity:.4"' : ''}>← ${t('prev')}</button>` + (ci >= list.length - 1 && nextTopic() ? `<button class="btn" data-nk="${nextTopic().id}">${t('nextTopic')}${esc(L(nextTopic().t))} →</button>` : `<button class="btn" data-nav="1" ${ci >= list.length - 1 ? 'disabled style="opacity:.4"' : ''}>${t('next')} →</button>`) + `</div>`;
   el.innerHTML = h;
   el.onclick = e => onPart(e, p);
   el.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('input[type=text]')) { const i = +e.target.dataset.i; checkNum(p, i); } };
@@ -1428,6 +1440,7 @@ function checkNum(p, i) {
 function onPart(e, p) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.nav) { step(+b.dataset.nav); return; }
+  if (b.dataset.nk) { S.kpF = [b.dataset.nk]; const l = filtered(); if (l.length) S.pid = l[0].id; render(); window.scrollTo({top: 0}); return; }
   const i = +b.dataset.i, key = pk(p.id, i), pt = p.parts[i], st = ui[key] || (ui[key] = {});
   switch (b.dataset.act) {
     case 'check': checkNum(p, i); return;
